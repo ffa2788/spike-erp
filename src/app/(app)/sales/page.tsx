@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Flash, readQuery } from "@/components/ui";
 import { DrawerClose, Screen, one } from "@/components/screen";
 import { prisma } from "@/lib/db";
@@ -40,6 +41,30 @@ const FILTERS = [
   ["WALMART", "Walmart"],
   ["EXPORT", "Export"],
 ] as const;
+
+function emptyList(noun: "quotes" | "orders" | "invoices" | "shipments", total: number, channel: string): string {
+  if (channel && total > 0) return `No ${noun} for this channel.`;
+  if (noun === "invoices") return "No invoices yet.";
+  return `No ${noun} yet.`;
+}
+
+function List<T>({ rows, empty, cols, head, render }: {
+  rows: T[];
+  empty: string;
+  cols: number;
+  head: ReactNode;
+  render: (row: T) => ReactNode;
+}) {
+  return (
+    <div className="wrap"><table>
+      <thead>{head}</thead>
+      <tbody>
+        {rows.map(render)}
+        {rows.length === 0 && <tr><td colSpan={cols}>{empty}</td></tr>}
+      </tbody>
+    </table></div>
+  );
+}
 
 function matches(channel: string, fulfillment: string, filter: string) {
   if (!filter) return true;
@@ -98,66 +123,70 @@ export default async function SalesPage({
     >
       <Flash error={query.error} notice={query.notice} />
       {tab === "quotes" && (
-        <div className="wrap"><table>
-          <thead><tr><th>Number</th><th>Customer</th><th>Date</th><th className="num">Total</th><th>Status</th></tr></thead>
-          <tbody>
-            {quotes.filter((quote) => matches(quote.party.channel, "", channel)).map((quote) => (
-              <tr key={quote.id}>
-                <td><Link href={`/sales?tab=quotes&id=${quote.id}`}>{quote.number} rev {quote.revision}</Link></td>
-                <td>{quote.party.name}</td>
-                <td>{formatDate(quote.issuedOn)}</td>
-                <td className="num">{usd(quote.totalCents)}</td>
-                <td><span className="chip" data-status={quote.status}>{QUOTE_LABEL[quote.status]}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
+        <List
+          rows={quotes.filter((quote) => matches(quote.party.channel, "", channel))}
+          empty={emptyList("quotes", quotes.length, channel)}
+          cols={5}
+          head={<tr><th>Number</th><th>Customer</th><th>Date</th><th className="num">Total</th><th>Status</th></tr>}
+          render={(quote) => (
+            <tr key={quote.id}>
+              <td><Link href={`/sales?tab=quotes&id=${quote.id}`}>{quote.number} rev {quote.revision}</Link></td>
+              <td>{quote.party.name}</td>
+              <td>{formatDate(quote.issuedOn)}</td>
+              <td className="num">{usd(quote.totalCents)}</td>
+              <td><span className="chip" data-status={quote.status}>{QUOTE_LABEL[quote.status]}</span></td>
+            </tr>
+          )}
+        />
       )}
       {tab === "orders" && (
-        <div className="wrap"><table>
-          <thead><tr><th>Number</th><th>Customer</th><th>Date</th><th>Status</th></tr></thead>
-          <tbody>
-            {orders.filter((order) => matches(order.party.channel, "", channel)).map((order) => (
-              <tr key={order.id}>
-                <td><Link href={`/sales?tab=orders&id=${order.id}`}>{order.number}</Link></td>
-                <td>{order.party.name}</td>
-                <td>{formatDate(order.orderedOn)}</td>
-                <td><span className="chip" data-status={order.status}>{ORDER_LABEL[order.status]}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
+        <List
+          rows={orders.filter((order) => matches(order.party.channel, "", channel))}
+          empty={emptyList("orders", orders.length, channel)}
+          cols={4}
+          head={<tr><th>Number</th><th>Customer</th><th>Date</th><th>Status</th></tr>}
+          render={(order) => (
+            <tr key={order.id}>
+              <td><Link href={`/sales?tab=orders&id=${order.id}`}>{order.number}</Link></td>
+              <td>{order.party.name}</td>
+              <td>{formatDate(order.orderedOn)}</td>
+              <td><span className="chip" data-status={order.status}>{ORDER_LABEL[order.status]}</span></td>
+            </tr>
+          )}
+        />
       )}
       {tab === "invoices" && (
-        <div className="wrap"><table>
-          <thead><tr><th>Number</th><th>Customer</th><th>Due</th><th className="num">Balance</th><th>Status</th></tr></thead>
-          <tbody>
-            {invoices.filter((invoice) => matches(invoice.channel, invoice.fulfillment, channel)).map((invoice) => (
-              <tr key={invoice.id}>
-                <td><Link href={`/sales?tab=invoices&id=${invoice.id}`}>{invoice.number}</Link></td>
-                <td>{invoice.party.name}</td>
-                <td>{formatDate(invoice.dueOn)}</td>
-                <td className="num">{usd(invoice.balanceCents)}</td>
-                <td><span className="chip" data-status={invoice.status}>{INVOICE_LABEL[invoice.status]}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
+        <List
+          rows={invoices.filter((invoice) => matches(invoice.channel, invoice.fulfillment, channel))}
+          empty={emptyList("invoices", invoices.length, channel)}
+          cols={5}
+          head={<tr><th>Number</th><th>Customer</th><th>Due</th><th className="num">Balance</th><th>Status</th></tr>}
+          render={(invoice) => (
+            <tr key={invoice.id}>
+              <td><Link href={`/sales?tab=invoices&id=${invoice.id}`}>{invoice.number}</Link></td>
+              <td>{invoice.party.name}</td>
+              <td>{formatDate(invoice.dueOn)}</td>
+              <td className="num">{usd(invoice.balanceCents)}</td>
+              <td><span className="chip" data-status={invoice.status}>{INVOICE_LABEL[invoice.status]}</span></td>
+            </tr>
+          )}
+        />
       )}
       {tab === "shipments" && (
-        <div className="wrap"><table>
-          <thead><tr><th>Number</th><th>Customer</th><th>Shipped</th><th>Invoice</th></tr></thead>
-          <tbody>
-            {deliveries.filter((delivery) => matches(delivery.order.party.channel, "", channel)).map((delivery) => (
-              <tr key={delivery.id}>
-                <td><Link href={`/sales?tab=shipments&id=${delivery.id}`}>{delivery.number}</Link></td>
-                <td>{delivery.order.party.name}</td>
-                <td>{formatDate(delivery.shippedOn)}</td>
-                <td>{delivery.invoice ? <Link href={`/sales?tab=invoices&id=${delivery.invoice.id}`}>{delivery.invoice.number}</Link> : "Not invoiced"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
+        <List
+          rows={deliveries.filter((delivery) => matches(delivery.order.party.channel, "", channel))}
+          empty={emptyList("shipments", deliveries.length, channel)}
+          cols={4}
+          head={<tr><th>Number</th><th>Customer</th><th>Shipped</th><th>Invoice</th></tr>}
+          render={(delivery) => (
+            <tr key={delivery.id}>
+              <td><Link href={`/sales?tab=shipments&id=${delivery.id}`}>{delivery.number}</Link></td>
+              <td>{delivery.order.party.name}</td>
+              <td>{formatDate(delivery.shippedOn)}</td>
+              <td>{delivery.invoice ? <Link href={`/sales?tab=invoices&id=${delivery.invoice.id}`}>{delivery.invoice.number}</Link> : "Not invoiced"}</td>
+            </tr>
+          )}
+        />
       )}
       {tab === "customers" && <CustomersPage searchParams={again} />}
       {tab === "amazon" && <><AmazonPage searchParams={again} /><AmazonImportPage searchParams={again} /></>}

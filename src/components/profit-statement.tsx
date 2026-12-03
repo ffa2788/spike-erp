@@ -11,7 +11,6 @@ export function ProfitStatement({ rows, from, to, priorFrom }: { rows: PnlLine[]
         <div className="company">SPER Chemical Corporation</div>
         <div className="doc">Profit and Loss</div>
         <div className="period">{statementTitle(from, to)}</div>
-        <div className="example">Example data</div>
       </header>
       <table>
         <thead>

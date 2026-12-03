@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { ProfitStatement } from "@/components/profit-statement";
-import { usd } from "@/lib/format";
+import { formatDate, usd } from "@/lib/format";
 import { AGING_LABEL } from "@/lib/aging";
-import { agingReport, balanceReport, customerReport, mrpReport, productReport, profitReport, salesReport, type ReportQuery } from "@/lib/services/owner-reports";
+import { agingReport, balanceReport, customerReport, mrpReport, productReport, profitReport, salesReport, windowFrom, type ReportQuery } from "@/lib/services/owner-reports";
 
 export async function OwnerReport({ kind, query, base }: { kind: string; query: ReportQuery; base: string }) {
-  const period = query.period === "week" || query.period === "custom" ? query.period : "month";
+  const window = windowFrom(query);
+  const period = window.kind;
   return (
     <div className="stack">
       <form className="row no-print" action={base}>
-        <input type="hidden" name="tab" value={base.includes("sales") ? "reports" : "reports"} />
+        <input type="hidden" name="tab" value="reports" />
         {base.includes("money") ? <input type="hidden" name="id" value={kind} /> : null}
         <label className="field">Period
           <select name="period" defaultValue={period}>
@@ -18,14 +19,13 @@ export async function OwnerReport({ kind, query, base }: { kind: string; query: 
             <option value="custom">Custom</option>
           </select>
         </label>
-        <label className="field">Date<input type="date" name="anchor" defaultValue={query.anchor || "2026-10-15"} /></label>
-        <label className="field">From<input type="date" name="from" defaultValue={query.from || "2026-10-01"} /></label>
-        <label className="field">To<input type="date" name="to" defaultValue={query.to || "2026-10-31"} /></label>
+        <label className="field">Date<input type="date" name="anchor" defaultValue={window.anchor} /></label>
+        <label className="field">From<input type="date" name="from" defaultValue={query.from || window.from} /></label>
+        <label className="field">To<input type="date" name="to" defaultValue={query.to || window.to} /></label>
         <button className="btn secondary" type="submit">Update</button>
-        <a className="btn secondary" href={`/api/reports/products.csv?period=${period}&anchor=${query.anchor || "2026-10-15"}`}>Product CSV</a>
-        <a className="btn secondary" href={`/api/reports/profit.pdf?period=${period}&anchor=${query.anchor || "2026-10-15"}`}>P&amp;L PDF</a>
+        <a className="btn secondary" href={`/api/reports/products.csv?period=${period}&anchor=${window.anchor}`}>Product CSV</a>
+        <a className="btn secondary" href={`/api/reports/profit.pdf?period=${period}&anchor=${window.anchor}`}>P&amp;L PDF</a>
       </form>
-      {kind === "profit" ? null : <p className="muted">Example data. These are not real sales or costs.</p>}
       {kind === "sales" ? <Sales kindQuery={query} /> : null}
       {kind === "products" ? <Products kindQuery={query} /> : null}
       {kind === "customers" ? <Customers kindQuery={query} /> : null}
@@ -42,10 +42,15 @@ async function Sales({ kindQuery }: { kindQuery: ReportQuery }) {
   const report = await salesReport(kindQuery);
   const total = report.rows.reduce((sum, row) => sum + row.currentCents, 0);
   const prior = report.rows.reduce((sum, row) => sum + row.priorCents, 0);
+  const range = `${formatDate(report.window.from)} through ${formatDate(report.window.to)}`;
   return (
     <>
-      <h2>{report.window.label}</h2>
-      <p>{report.invoiceCount} invoices. This period {usd(total)}. Prior period {usd(prior)}.</p>
+      <h2>Sales · {range}</h2>
+      {report.invoiceCount === 0 ? (
+        <div className="empty"><p>No invoices in this period yet. {range}.</p></div>
+      ) : (
+        <p>{report.invoiceCount} invoices. This period {usd(total)}. Prior period {usd(prior)}.</p>
+      )}
       <div className="wrap"><table>
         <thead><tr><th>Channel</th><th className="num">This period</th><th className="num">Prior period</th><th className="num">Change</th></tr></thead>
         <tbody>
@@ -62,13 +67,14 @@ async function Products({ kindQuery }: { kindQuery: ReportQuery }) {
   const report = await productReport(kindQuery);
   return (
     <>
-      <h2>Sales by product · {report.window.label}</h2>
+      <h2>Sales by product · {formatDate(report.window.from)} through {formatDate(report.window.to)}</h2>
       <div className="wrap"><table>
         <thead><tr><th>Product</th><th className="num">Units</th><th className="num">Revenue</th><th className="num">COGS</th><th className="num">Margin</th><th className="num">Margin %</th></tr></thead>
         <tbody>
           {report.rows.map((row) => (
             <tr key={row.id}><td>{row.name}</td><td className="num">{row.qty}</td><td className="num">{usd(row.revenueCents)}</td><td className="num">{usd(row.cogsCents)}</td><td className="num">{usd(row.marginCents)}</td><td className="num">{row.marginPercent == null ? "—" : `${row.marginPercent}%`}</td></tr>
           ))}
+          {report.rows.length === 0 && <tr><td colSpan={6}>No invoices in this period yet. {formatDate(report.window.from)} through {formatDate(report.window.to)}.</td></tr>}
         </tbody>
       </table></div>
     </>
@@ -79,13 +85,14 @@ async function Customers({ kindQuery }: { kindQuery: ReportQuery }) {
   const report = await customerReport(kindQuery);
   return (
     <>
-      <h2>Sales by customer · {report.window.label}</h2>
+      <h2>Sales by customer · {formatDate(report.window.from)} through {formatDate(report.window.to)}</h2>
       <div className="wrap"><table>
         <thead><tr><th>Customer</th><th className="num">Revenue</th><th className="num">Margin</th><th className="num">Invoices</th><th className="num">Still open</th></tr></thead>
         <tbody>
           {report.rows.map((row) => (
             <tr key={row.name}><td>{row.name}</td><td className="num">{usd(row.revenueCents)}</td><td className="num">{usd(row.marginCents)}</td><td className="num">{row.invoices}</td><td className="num">{usd(row.arCents)}</td></tr>
           ))}
+          {report.rows.length === 0 && <tr><td colSpan={5}>No invoices in this period yet. {formatDate(report.window.from)} through {formatDate(report.window.to)}.</td></tr>}
         </tbody>
       </table></div>
     </>

@@ -9,6 +9,23 @@ export function channelName(channel: string, fulfillment: string): ChannelName {
   return "Direct";
 }
 
+export function reportWindow(
+  query: { period?: string; anchor?: string; from?: string; to?: string },
+  fallback: string,
+): {
+  kind: "week" | "month" | "custom";
+  anchor: string;
+  from: string;
+  to: string;
+  priorFrom: string;
+  priorTo: string;
+  label: string;
+} {
+  const kind = query.period === "week" || query.period === "custom" ? query.period : "month";
+  const anchor = query.anchor?.trim() || fallback;
+  return { kind, anchor, ...periodWindow({ kind, anchor, from: query.from, to: query.to }) };
+}
+
 export function periodWindow(input: { kind: "week" | "month" | "custom"; anchor: string; from?: string; to?: string }): {
   from: string;
   to: string;

@@ -110,7 +110,7 @@ export function profitHtml(input: { title: string; columns: { month: string; pri
     return row.rule === "double" ? `${line}<tr class="close"><td colspan="4"></td></tr>` : line;
   }).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><title>Profit and Loss</title><style>${PNL_CSS}</style></head><body>
-    <header><div class="company">SPER Chemical Corporation</div><div class="doc">Profit and Loss</div><div class="period">${escapeHtml(input.title)}</div><div class="example">Example data</div></header>
+    <header><div class="company">SPER Chemical Corporation</div><div class="doc">Profit and Loss</div><div class="period">${escapeHtml(input.title)}</div></header>
     <table><thead><tr><th></th><th>${escapeHtml(input.columns.month)}</th><th>${escapeHtml(input.columns.prior)}</th><th>${escapeHtml(input.columns.ytd)}</th></tr></thead><tbody>${body}</tbody></table>
     </body></html>`;
 }

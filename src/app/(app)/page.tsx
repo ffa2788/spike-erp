@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Flash } from "@/components/ui";
-import { buildAttention } from "@/lib/attention";
+import { attentionSections, buildAttention, presentAttention } from "@/lib/attention";
 import { prisma } from "@/lib/db";
 import { toDateInput, todayInput } from "@/lib/dates";
 import { usd, formatDate, formatQty, formatWhen } from "@/lib/format";
@@ -21,7 +21,9 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const query = await readQuery(searchParams);
+  const sp = await searchParams;
+  const query = await readQuery(Promise.resolve(sp));
+  const showAllAttention = sp.attention === "all" || (Array.isArray(sp.attention) && sp.attention[0] === "all");
   const today = todayInput();
   const employeeCount = await prisma.employee.count({ where: { active: true } });
   const [books, stock, bank, products, formulas, invoices, salesInvoices, bills, orders, deliveries, quotes, company, parties, activity] = await Promise.all([
@@ -44,7 +46,8 @@ export default async function HomePage({
     prisma.auditLog.findMany({ orderBy: { at: "desc" }, take: 8 }),
   ]);
   const [materialPlan, buySoon] = await Promise.all([buildPlan(today), loadBuySoon(today)]);
-  const buying = buySoon.filter((row) => row.tone !== "ok").slice(0, 6);
+  const buyingAll = buySoon.filter((row) => row.tone !== "ok");
+  const buying = buyingAll.slice(0, 8);
   const critical = materialPlan.coverage.filter((row) => row.status === "CRITICAL").length;
   const low = materialPlan.coverage.filter((row) => row.status === "LOW").length;
   const belowReorder = products.filter((product) => {
@@ -156,6 +159,7 @@ export default async function HomePage({
     }),
     usd,
   });
+  const attentionView = presentAttention(attention, usd);
   return (
     <>
       <header className="screen-head">
@@ -200,26 +204,51 @@ export default async function HomePage({
             ))}
           </div>
         )}
+        {buyingAll.length > buying.length && <p className="see-all"><Link href="/inventory?tab=low">See all ({buyingAll.length})</Link></p>}
       </section>
       <div className="home-split">
         <section>
           <h2>Needs attention</h2>
-          {attention.length === 0 ? (
+          {attentionView.all.length === 0 ? (
             <div className="empty">
               <p>Nothing is waiting on you today.</p>
               <Link className="btn" href="/sales/quotes/new">New quote</Link>
             </div>
-          ) : (
-            <div className="attention">
-              {attention.map((item) => (
-                <Link key={item.title} href={item.href}>
-                  <article className={`card ${item.tone}`}>
-                    <strong>{item.title}</strong>
-                    <span>{item.detail}</span>
-                  </article>
-                </Link>
+          ) : showAllAttention ? (
+            <>
+              <p className="see-all"><Link href="/">Back to today</Link></p>
+              {attentionSections(attentionView.all).map((section) => (
+                <div key={section.kind}>
+                  <h3>{section.title}</h3>
+                  <div className="attention">
+                    {section.items.map((item) => (
+                      <Link key={`${item.kind}-${item.href}-${item.title}`} href={item.href}>
+                        <article className={`card ${item.tone}`}>
+                          <strong>{item.title}</strong>
+                          <span>{item.detail}</span>
+                        </article>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               ))}
-            </div>
+            </>
+          ) : (
+            <>
+              <div className="attention">
+                {attentionView.home.map((item) => (
+                  <Link key={`${item.kind}-${item.href}-${item.title}`} href={item.href}>
+                    <article className={`card ${item.tone}`}>
+                      <strong>{item.title}</strong>
+                      <span>{item.detail}</span>
+                    </article>
+                  </Link>
+                ))}
+              </div>
+              {attentionView.showAll && (
+                <p className="see-all"><Link href="/?attention=all">See all ({attentionView.all.length})</Link></p>
+              )}
+            </>
           )}
         </section>
         <section>
