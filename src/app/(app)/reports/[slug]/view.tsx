@@ -94,24 +94,34 @@ async function SalesBlock({ from, to, margins, channel }: { from: string; to: st
       cogsCents: line.cogsCents,
     })),
   })));
+  const range = `${formatDate(from)} through ${formatDate(to)}`;
   return (
     <>
-      <p>{formatDate(from)} to {formatDate(to)}. {report.invoiceCount} invoices. Sales {usd(report.subtotalCents)}. Tax {usd(report.taxCents)}.</p>
-      {margins && <p>Cost {usd(report.cogsCents)}. Margin {usd(report.marginCents)}. After Amazon fees {usd(report.marginAfterFeesCents)}.</p>}
-      <h2>By customer</h2>
-      <table>
-        <thead><tr><th>Customer</th><th>Sales</th>{margins && <th>Margin</th>}</tr></thead>
-        <tbody>{report.byCustomer.map((row) => <tr key={row.name}><td>{row.name}</td><td>{usd(row.amountCents)}</td>{margins && <td>{usd(row.marginCents)}</td>}</tr>)}</tbody>
-      </table>
-      <h2>By product</h2>
-      <table>
-        <thead><tr><th>Product</th><th>Quantity</th><th>Sales</th>{margins && <th>Margin</th>}</tr></thead>
-        <tbody>{report.byProduct.map((row) => <tr key={row.id}><td>{row.name}</td><td>{formatQty(row.qty)}</td><td>{usd(row.amountCents)}</td>{margins && <td>{usd(row.marginCents)}</td>}</tr>)}</tbody>
-      </table>
-      <h2>By channel</h2>
-      <table>
-        <tbody>{report.byChannel.map((row) => <tr key={row.name}><td>{row.name}</td><td>{usd(row.amountCents)}</td></tr>)}</tbody>
-      </table>
+      <p>{range}. {report.invoiceCount} invoices. Sales {usd(report.subtotalCents)}. Tax {usd(report.taxCents)}.</p>
+      {report.invoiceCount === 0 && (
+        <div className="empty">
+          <p>{channel === "ALL" ? "No invoices in this period yet." : "No invoices for this channel in this period."} {range}.</p>
+        </div>
+      )}
+      {report.invoiceCount > 0 && (
+        <>
+          {margins && <p>Cost {usd(report.cogsCents)}. Margin {usd(report.marginCents)}. After Amazon fees {usd(report.marginAfterFeesCents)}.</p>}
+          <h2>By customer</h2>
+          <table>
+            <thead><tr><th>Customer</th><th>Sales</th>{margins && <th>Margin</th>}</tr></thead>
+            <tbody>{report.byCustomer.map((row) => <tr key={row.name}><td>{row.name}</td><td>{usd(row.amountCents)}</td>{margins && <td>{usd(row.marginCents)}</td>}</tr>)}</tbody>
+          </table>
+          <h2>By product</h2>
+          <table>
+            <thead><tr><th>Product</th><th>Quantity</th><th>Sales</th>{margins && <th>Margin</th>}</tr></thead>
+            <tbody>{report.byProduct.map((row) => <tr key={row.id}><td>{row.name}</td><td>{formatQty(row.qty)}</td><td>{usd(row.amountCents)}</td>{margins && <td>{usd(row.marginCents)}</td>}</tr>)}</tbody>
+          </table>
+          <h2>By channel</h2>
+          <table>
+            <tbody>{report.byChannel.map((row) => <tr key={row.name}><td>{row.name}</td><td>{usd(row.amountCents)}</td></tr>)}</tbody>
+          </table>
+        </>
+      )}
       <p>
         Amazon FBA {usd(filtered.filter((invoice) => invoice.channel === "AMAZON" && invoice.fulfillment === "FBA").reduce((sum, invoice) => sum + invoice.subtotalCents, 0))}
         {" · "}

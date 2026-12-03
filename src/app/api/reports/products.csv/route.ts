@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { todayInput } from "@/lib/dates";
 import { readToken } from "@/lib/session-token";
 import { productReport } from "@/lib/services/owner-reports";
 
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const report = await productReport({
     period: url.searchParams.get("period") ?? "month",
-    anchor: url.searchParams.get("anchor") ?? "2026-10-15",
+    anchor: url.searchParams.get("anchor") || todayInput(),
     from: url.searchParams.get("from") ?? undefined,
     to: url.searchParams.get("to") ?? undefined,
     sort: url.searchParams.get("sort") ?? "revenue",

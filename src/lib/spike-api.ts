@@ -195,7 +195,7 @@ async function answerHelp(id: string, body: unknown): Promise<SpikeResult> {
 }
 
 async function reportApi(id: string, query: Query): Promise<SpikeResult> {
-  const ask = { period: query.period, anchor: query.anchor || "2026-10-15", from: query.from, to: query.to, sort: query.sort };
+  const ask = { period: query.period, anchor: query.anchor || todayInput(), from: query.from, to: query.to, sort: query.sort };
   if (id === "sales") return { status: 200, body: await salesReport(ask) };
   if (id === "products") return { status: 200, body: await productReport(ask) };
   if (id === "customers") return { status: 200, body: await customerReport(ask) };

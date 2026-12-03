@@ -1,6 +1,6 @@
 import { summarizeAging } from "../aging";
-import { channelName, channelSales, customerSales, periodWindow, productSales, profitStatement, ytdWindow, type PnlLine } from "../owner-reports";
-import { toDateInput } from "../dates";
+import { channelSales, customerSales, productSales, profitStatement, reportWindow, ytdWindow, type PnlLine } from "../owner-reports";
+import { toDateInput, todayInput } from "../dates";
 import { prisma } from "../db";
 import { balanceSheet, type PostedLine } from "../journals";
 import { postedLines } from "../read-models";
@@ -8,9 +8,8 @@ import { loadBuySoon } from "./buy-soon";
 
 export type ReportQuery = { period?: string; anchor?: string; from?: string; to?: string; sort?: string };
 
-export function windowFrom(query: ReportQuery, fallback = "2026-10-15") {
-  const kind = query.period === "week" || query.period === "custom" ? query.period : "month";
-  return { kind, ...periodWindow({ kind, anchor: query.anchor || fallback, from: query.from, to: query.to }) };
+export function windowFrom(query: ReportQuery, fallback = todayInput()) {
+  return reportWindow(query, fallback);
 }
 
 export async function salesReport(query: ReportQuery) {

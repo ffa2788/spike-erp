@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { todayInput } from "@/lib/dates";
 import { readToken } from "@/lib/session-token";
 import { htmlToPdf } from "@/lib/html-to-pdf";
 import { presentProfit, profitHtml, statementColumns, statementTitle } from "@/lib/pnl-present";
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const report = await profitReport({
     period: url.searchParams.get("period") ?? "month",
-    anchor: url.searchParams.get("anchor") ?? "2026-10-15",
+    anchor: url.searchParams.get("anchor") || todayInput(),
     from: url.searchParams.get("from") ?? undefined,
     to: url.searchParams.get("to") ?? undefined,
   });

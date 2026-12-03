@@ -1,8 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { channelSales, customerSales, numberGaps, periodWindow, productSales, profitStatement } from "@/lib/owner-reports";
+import { channelSales, customerSales, numberGaps, periodWindow, productSales, profitStatement, reportWindow } from "@/lib/owner-reports";
 import { presentProfit, statementMoney, statementTitle } from "@/lib/pnl-present";
 
 describe("owner reports", () => {
+  it("uses the date you pass, and the current month when you do not", () => {
+    expect(reportWindow({ anchor: "2026-10-15" }, "2026-12-03")).toMatchObject({
+      from: "2026-10-01",
+      to: "2026-10-31",
+      anchor: "2026-10-15",
+    });
+    expect(reportWindow({}, "2026-12-03")).toMatchObject({
+      kind: "month",
+      anchor: "2026-12-03",
+      from: "2026-12-01",
+      to: "2026-12-31",
+      label: "2026-12",
+    });
+    expect(reportWindow({ anchor: "  " }, "2026-12-03").anchor).toBe("2026-12-03");
+  });
+
   it("compares a month with the month before it, and a week with the week before it", () => {
     const month = periodWindow({ kind: "month", anchor: "2026-10-15" });
     expect(month).toMatchObject({ from: "2026-10-01", to: "2026-10-31", priorFrom: "2026-09-01", priorTo: "2026-09-30" });

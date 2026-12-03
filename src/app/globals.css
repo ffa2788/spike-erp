@@ -145,6 +145,7 @@ h3 { font-size: 0.95rem; margin: var(--gap) 0 8px; }
 .banner.warn { background: var(--warn-bg); border-color: #f3d58a; color: var(--warn); }
 .banner.example { background: #fffbeb; border-color: #f3d58a; color: var(--warn); box-shadow: none; }
 
+.see-all { margin: 0.75rem 0 0; }
 .attention { display: grid; gap: 0.45rem; }
 .attention a { text-decoration: none; color: inherit; }
 .attention .card { display: flex; box-shadow: none; padding: 0.75rem 0.9rem; }
